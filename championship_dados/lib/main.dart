@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 /// Extension to provide `firstWhereOrNull` functionality.
 extension IterableExtension<T> on Iterable<T> {
   T? firstWhereOrNull(bool Function(T element) test) {
-    for (var element in this) {
+    for (final T element in this) {
       if (test(element)) {
         return element;
       }
@@ -100,24 +100,25 @@ enum TournamentPhase {
 class TournamentProvider extends ChangeNotifier {
   List<Player> _initialPlayers; // Made mutable to allow adding players
   List<Player> _eligiblePlayersForNextRound =
-      []; // Players who are eligible to play in the *next* generated matches (for knockout)
-  List<Match> _currentRoundMatches = []; // Matches for the current knockout round being played
-  final List<Match> _allMatches = []; // All matches played/to be played throughout the tournament
+      <Player>[]; // Players who are eligible to play in the *next* generated matches (for knockout)
+  List<Match> _currentRoundMatches = <Match>[]; // Matches for the current knockout round being played
+  final List<Match> _allMatches = <Match>[]; // All matches played/to be played throughout the tournament
   Player? _champion;
   int _currentRoundNumber = 0;
   bool _tournamentStarted = false;
   bool _isDarkMode = false; // Added for theme management
 
   // Group Stage specific fields
-  List<Group> _groups = [];
+  List<Group> _groups = <Group>[];
   TournamentPhase _currentPhase = TournamentPhase.playerRegistration;
-  final List<Match> _allGroupStageMatches = []; // All matches in group stage
+  final List<Match> _allGroupStageMatches = <Match>[]; // All matches in group stage
 
   // Title History
   final Map<String, int> _titleHistory;
 
   // New fields for Mundial and Copa do Mundo
-  final List<TournamentResult> _pastTournamentResults = []; // Stores champion and runner-up of past tournaments
+  final List<TournamentResult> _pastTournamentResults =
+      <TournamentResult>[]; // Stores champion and runner-up of past tournaments
   int _regularTournamentsCompletedCount = 0; // Counts how many regular tournaments have finished
   final Map<String, String> _playerCountryMap; // Player name to country mapping
 
@@ -128,14 +129,14 @@ class TournamentProvider extends ChangeNotifier {
   static const int _worldCupInterval = 5; // Every 5 regular tournaments for Copa do Mundo
 
   TournamentProvider(List<String> playerNames)
-      : _initialPlayers = playerNames.map<Player>((name) => Player(name: name)).toList(),
-        _titleHistory = {
+      : _initialPlayers = playerNames.map<Player>((String name) => Player(name: name)).toList(),
+        _titleHistory = <String, int>{
           'Parazika': 1,
           'Pietra': 1,
           'Guedes': 1,
           'Miguel': 1, // Added Miguel's title as requested
         },
-        _playerCountryMap = {
+        _playerCountryMap = <String, String>{
           'Parazika': 'Brasil',
           'Pietra': 'Argentina',
           'Beatriz': 'Alemanha',
@@ -537,6 +538,9 @@ class TournamentProvider extends ChangeNotifier {
         if (_allMatches[i].isPlayed &&
             (_allMatches[i].player1 == _champion || _allMatches[i].player2 == _champion)) {
           // Found the most recent match the champion played and won
+          // We need to ensure this is truly the 'final' match that led to the championship
+          // By iterating backwards, we get the most recent *played* match involving the champion.
+          // This implicitly assumes the last match the champion won is the decisive one.
           finalMatch = _allMatches[i];
           break;
         }
@@ -593,7 +597,7 @@ class TournamentProvider extends ChangeNotifier {
 /// The main function that starts the app
 void main() => runApp(
       ChangeNotifierProvider<TournamentProvider>(
-        create: (BuildContext context) => TournamentProvider([
+        create: (BuildContext context) => TournamentProvider(<String>[
           'Pietra',
           'Beatriz',
           'Josupizza',
@@ -691,9 +695,11 @@ class PlayerDiceColumn extends StatelessWidget {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.only(top: 8.0, bottom: 4.0),
-            child: Text(playerName,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,),
+            child: Text(
+              playerName,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
